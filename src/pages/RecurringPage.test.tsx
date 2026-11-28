@@ -468,7 +468,9 @@ describe('RecurringPage', () => {
     await user.click(within(screen.getByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.yearly' }))
     const thisMonth = dayjs().format('YYYY-MM')
     expect(screen.getByLabelText('recurring.startPeriod')).toHaveValue(thisMonth)
-    expect(screen.getByTestId('rec-next-due')).toHaveTextContent(dayjs(`${thisMonth}-15`).format('DD/MM/YYYY'))
+    // Next due: the 15th of this month if it is still ahead, otherwise the 15th next year.
+    const next = dayjs().date() <= 15 ? dayjs().date(15) : dayjs().add(1, 'year').date(15)
+    expect(screen.getByTestId('rec-next-due')).toHaveTextContent(next.format('DD/MM/YYYY'))
     await user.click(screen.getByText('summary.submit'))
     await waitFor(() => expect(createRecurringPayment).toHaveBeenCalled())
     expect(vi.mocked(createRecurringPayment).mock.calls[0][0]).toMatchObject({ cycle: 'yearly', startPeriod: thisMonth })
@@ -483,6 +485,20 @@ describe('RecurringPage', () => {
     await user.type(screen.getByLabelText('recurring.dayOfMonth'), '15')
     await user.click(within(screen.getByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.yearly' }))
     fireEvent.change(screen.getByLabelText('recurring.startPeriod'), { target: { value: '' } })
+    expect(screen.getByText('summary.submit').closest('button')).toBeDisabled()
+  })
+
+  it('manage dialog rejects a start month that is not YYYY-MM for a yearly item', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('recurring.manage'))
+    await user.click(await screen.findByText('recurring.add'))
+    await user.type(await screen.findByLabelText('recurring.name'), 'FPT Play')
+    await user.type(screen.getByLabelText('recurring.dayOfMonth'), '15')
+    await user.click(within(screen.getByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.yearly' }))
+    // Where <input type="month"> falls back to a text box, free text can reach the state.
+    fireEvent.change(screen.getByLabelText('recurring.startPeriod'), { target: { value: '3/2026' } })
+    expect(screen.queryByTestId('rec-next-due')).toBeNull()
     expect(screen.getByText('summary.submit').closest('button')).toBeDisabled()
   })
 

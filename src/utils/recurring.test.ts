@@ -137,14 +137,27 @@ describe('dueStatus', () => {
 
 describe('upcomingDueDates', () => {
   it('steps a year from the anchor month for yearly items', () => {
-    expect(upcomingDueDates('yearly', '2026-03', 15)).toEqual(['2026-03-15', '2027-03-15'])
+    expect(upcomingDueDates('yearly', '2026-03', 15, 2, '2026-01-01')).toEqual(['2026-03-15', '2027-03-15'])
   })
 
   it('steps three months and clamps the day to the month end for quarterly items', () => {
-    expect(upcomingDueDates('quarterly', '2026-11', 31)).toEqual(['2026-11-30', '2027-02-28'])
+    expect(upcomingDueDates('quarterly', '2026-11', 31, 2, '2026-01-01')).toEqual(['2026-11-30', '2027-02-28'])
   })
 
   it('steps one month for monthly items', () => {
-    expect(upcomingDueDates('monthly', '2026-01', 31, 3)).toEqual(['2026-01-31', '2026-02-28', '2026-03-31'])
+    expect(upcomingDueDates('monthly', '2026-01', 31, 3, '2026-01-01')).toEqual(['2026-01-31', '2026-02-28', '2026-03-31'])
+  })
+
+  it('starts from the next due date when the anchor is in the past', () => {
+    expect(upcomingDueDates('yearly', '2024-03', 15, 2, '2026-11-29')).toEqual(['2027-03-15', '2028-03-15'])
+  })
+
+  it('keeps a due date later this month and skips one already past', () => {
+    expect(upcomingDueDates('quarterly', '2026-02', 10, 1, '2026-11-05')).toEqual(['2026-11-10'])
+    expect(upcomingDueDates('quarterly', '2026-02', 10, 1, '2026-11-20')).toEqual(['2027-02-10'])
+  })
+
+  it('returns nothing for a start month that is not YYYY-MM', () => {
+    expect(upcomingDueDates('yearly', '3/2026', 15, 2, '2026-01-01')).toEqual([])
   })
 })

@@ -26,7 +26,7 @@ import { buildPayWithChips } from '../utils/payWith'
 import type { PayWithChip } from '../utils/payWith'
 import { useCategoryDisplay } from '../categories/useCategoryDisplay'
 import { useI18n } from '../i18n/I18nContext'
-import { upcomingDueDates } from '../utils/recurring'
+import { PERIOD_PATTERN, upcomingDueDates } from '../utils/recurring'
 import { PAYMENT_METHOD_CODES, type PaymentMethodCode } from '../utils/paymentMethods'
 import { AmountHero } from './AmountHero'
 
@@ -112,7 +112,7 @@ export function RecurringItemDialog({
   const isSavings = subs.some((s) => s.id === subCategoryId && s.categoryId === categoryId && s.code === 'savings_book')
   const dayNumber = Number(day)
   // A quarterly/yearly item counts its due months from the start month, so it needs one.
-  const valid = name.trim() !== '' && dayNumber >= 1 && dayNumber <= 31 && (cycle === 'monthly' || startPeriod !== '')
+  const valid = name.trim() !== '' && dayNumber >= 1 && dayNumber <= 31 && (cycle === 'monthly' || PERIOD_PATTERN.test(startPeriod))
   const nextDue = cycle !== 'monthly' && valid ? upcomingDueDates(cycle, startPeriod, dayNumber) : []
 
   const pickCycle = (next: RecurringCycle) => {
