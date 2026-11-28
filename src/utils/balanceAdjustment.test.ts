@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountResponse, AccountSnapshotResponse, CategoryResponse } from '../api/types'
-import { adjustmentValues, balanceAdjustment, otherCategory } from './balanceAdjustment'
+import { adjustmentValues, balanceAdjustment, balanceDropCategory, otherCategory } from './balanceAdjustment'
 import { toTransactionPayload } from './transactionPayload'
 
 function snapshot(date: string): AccountSnapshotResponse {
@@ -110,5 +110,22 @@ describe('adjustmentValues', () => {
       accountId: 'momo',
       planId: 'plan-1',
     })
+  })
+})
+
+describe('balanceDropCategory', () => {
+  const living = category('living', 'living', 'expense')
+  const otherOut = category('other-out', 'other', 'expense')
+
+  it('files an unrecorded drop under "Sinh hoạt" (everyday spending)', () => {
+    expect(balanceDropCategory([otherOut, living])?.id).toBe('living')
+  })
+
+  it('falls back to "Khác" when there is no "Sinh hoạt" category', () => {
+    expect(balanceDropCategory([otherOut, category('food', 'food', 'expense')])?.id).toBe('other-out')
+  })
+
+  it('is null when neither exists', () => {
+    expect(balanceDropCategory([category('food', 'food', 'expense')])).toBeNull()
   })
 })

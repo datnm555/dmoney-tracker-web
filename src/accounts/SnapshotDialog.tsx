@@ -20,7 +20,7 @@ import { createTransaction, deleteTransaction } from '../api/transactionApi'
 import type { AccountResponse, AccountSnapshotResponse, SnapshotInput } from '../api/types'
 import { useI18n } from '../i18n/I18nContext'
 import { isDebtType } from '../utils/accounts'
-import { adjustmentValues, balanceAdjustment, otherCategory } from '../utils/balanceAdjustment'
+import { adjustmentValues, balanceAdjustment, balanceDropCategory } from '../utils/balanceAdjustment'
 import { toTransactionPayload } from '../utils/transactionPayload'
 import { formatMoney } from '../utils/money'
 import { MoneyInput } from './MoneyInput'
@@ -42,7 +42,7 @@ export interface BalanceIncrease {
 /**
  * `editing` null = a fresh reading (today, empty amounts); otherwise pre-fills from that snapshot.
  * A fresh reading on a wallet or bank account is compared with the book (balanceAdjustment): lower →
- * the difference is recorded as "Khác" spending before the reading (tick on by default); higher → the
+ * the difference is recorded as "Sinh hoạt" spending (else "Khác") before the reading (tick on by default); higher → the
  * user is sent to the transaction form via `onIncome` instead of saving the reading silently.
  */
 export function SnapshotDialog({
@@ -120,7 +120,7 @@ export function SnapshotDialog({
     let diffTransactionId: string | null = null
     if (adjustment.kind === 'spend' && recordDiff && planId) {
       try {
-        const category = otherCategory(await getCategories(), 'expense')
+        const category = balanceDropCategory(await getCategories())
         const values = adjustmentValues(
           account,
           'out',

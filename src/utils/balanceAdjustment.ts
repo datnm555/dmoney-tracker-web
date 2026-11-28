@@ -31,6 +31,15 @@ export function otherCategory(categories: CategoryResponse[], kind: 'expense' | 
   return others.find((c) => c.kind === kind) ?? others.find((c) => c.kind === 'both') ?? others[0] ?? null
 }
 
+/**
+ * Category for a drop the user did not record line by line (bánh mì, a 45k lunch transfer…):
+ * "Sinh hoạt" (system code `living`), else "Khác".
+ */
+export function balanceDropCategory(categories: CategoryResponse[]): CategoryResponse | null {
+  const living = categories.find((c) => c.code === 'living' && (c.kind === 'expense' || c.kind === 'both'))
+  return living ?? otherCategory(categories, 'expense')
+}
+
 /** A complete transaction for the reconciled difference, paid with (or received into) the account. */
 export function adjustmentValues(
   account: AccountResponse,
