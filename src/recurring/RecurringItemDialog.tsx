@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import dayjs from 'dayjs'
 import { Banknote, CalendarClock, CircleCheck, CreditCard, Landmark, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,7 @@ import { digitsToNumber, toDigits } from '../accounts/moneyDigits'
 import { getApiErrorMessage } from '../api/client'
 import { createRecurringPayment, updateRecurringPayment } from '../api/recurringPaymentApi'
 import { getSubCategories } from '../api/subCategoryApi'
-import type { RecurringPaymentInput, RecurringPaymentResponse, SubCategoryResponse } from '../api/types'
+import type { RecurringCycle, RecurringPaymentInput, RecurringPaymentResponse, SubCategoryResponse } from '../api/types'
 import { useBanks } from '../banks/BanksContext'
 import { PayWithChips } from '../components/transactionForm/PayWithChips'
 import { usePayWithAccounts } from '../components/transactionForm/usePayWithAccounts'
@@ -25,6 +26,7 @@ import { buildPayWithChips } from '../utils/payWith'
 import type { PayWithChip } from '../utils/payWith'
 import { useCategoryDisplay } from '../categories/useCategoryDisplay'
 import { useI18n } from '../i18n/I18nContext'
+import { upcomingDueDates } from '../utils/recurring'
 import { PAYMENT_METHOD_CODES, type PaymentMethodCode } from '../utils/paymentMethods'
 import { AmountHero } from './AmountHero'
 
@@ -63,6 +65,7 @@ export function RecurringItemDialog({
   const [note, setNote] = useState('')
   const [isActive, setIsActive] = useState(true)
   const [startPeriod, setStartPeriod] = useState('')
+  const [cycle, setCycle] = useState<RecurringCycle>('monthly')
   const [savingsBank, setSavingsBank] = useState('')
   const [accountId, setAccountId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -83,6 +86,7 @@ export function RecurringItemDialog({
     setNote(editing?.note ?? '')
     setIsActive(editing?.isActive ?? true)
     setStartPeriod(editing?.startPeriod ?? '')
+    setCycle(editing?.cycle ?? 'monthly')
     setSavingsBank(editing?.savingsBank ?? '')
     setAccountId(editing?.accountId ?? null)
   }, [open, editing])
@@ -107,7 +111,14 @@ export function RecurringItemDialog({
 
   const isSavings = subs.some((s) => s.id === subCategoryId && s.categoryId === categoryId && s.code === 'savings_book')
   const dayNumber = Number(day)
-  const valid = name.trim() !== '' && dayNumber >= 1 && dayNumber <= 31
+  // A quarterly/yearly item counts its due months from the start month, so it needs one.
+  const valid = name.trim() !== '' && dayNumber >= 1 && dayNumber <= 31 && (cycle === 'monthly' || startPeriod !== '')
+  const nextDue = cycle !== 'monthly' && valid ? upcomingDueDates(cycle, startPeriod, dayNumber) : []
+
+  const pickCycle = (next: RecurringCycle) => {
+    setCycle(next)
+    if (next !== 'monthly' && !startPeriod) setStartPeriod(dayjs().format('YYYY-MM'))
+  }
 
   const submit = async () => {
     if (!valid) return
@@ -123,6 +134,7 @@ export function RecurringItemDialog({
       note: note.trim() || null,
       isActive,
       startPeriod: startPeriod || null,
+      cycle,
       savingsBank: isSavings ? savingsBank.trim() || null : null,
       accountId: accountChips.some((c) => c.key === accountId) ? accountId : null,
     }
@@ -252,6 +264,31 @@ export function RecurringItemDialog({
             )}
           </div>
 
+          <div className="grid gap-2">
+            <span id="rec-cycle-label" className={SECTION_LABEL}>
+              {t('recurring.cycle')}
+            </span>
+            <div role="radiogroup" aria-labelledby="rec-cycle-label" className="grid grid-cols-3 gap-1.5">
+              {(['monthly', 'quarterly', 'yearly'] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={cycle === c}
+                  onClick={() => pickCycle(c)}
+                  className={cn(
+                    'rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                    cycle === c
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'text-muted-foreground hover:border-zinc-300 hover:text-foreground dark:hover:border-zinc-600',
+                  )}
+                >
+                  {t(`recurring.cycle.${c}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="rec-day" className={SECTION_LABEL}>
@@ -285,6 +322,11 @@ export function RecurringItemDialog({
               />
             </div>
           </div>
+          {nextDue.length > 0 && (
+            <p data-testid="rec-next-due" className="-mt-2 text-xs text-muted-foreground tabular-nums">
+              {t('recurring.nextDue')}: {nextDue.map((d) => dayjs(d).format('DD/MM/YYYY')).join(', ')}, …
+            </p>
+          )}
 
           {accountChips.length > 0 && (
             <div role="group" aria-label={t('form.payWith')} className="grid gap-2">

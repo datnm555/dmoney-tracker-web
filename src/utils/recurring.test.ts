@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountResponse, AccountType, RecurringScheduleItemResponse } from '../api/types'
-import { cardDuesInMonth, dueStatus, scheduleStatus, scheduleTotals } from './recurring'
+import { cardDuesInMonth, dueStatus, scheduleStatus, scheduleTotals, upcomingDueDates } from './recurring'
 
 const money = (amount: number) => ({ amount, currency: 'VND' })
 
@@ -132,5 +132,19 @@ describe('dueStatus', () => {
     expect(dueStatus(false, '2026-11-10', '2026-11-10')).toEqual({ status: 'dueSoon', daysLeft: 0 })
     expect(dueStatus(false, '2026-11-13', '2026-11-10')).toEqual({ status: 'dueSoon', daysLeft: 3 })
     expect(dueStatus(false, '2026-11-14', '2026-11-10')).toEqual({ status: 'upcoming', daysLeft: 4 })
+  })
+})
+
+describe('upcomingDueDates', () => {
+  it('steps a year from the anchor month for yearly items', () => {
+    expect(upcomingDueDates('yearly', '2026-03', 15)).toEqual(['2026-03-15', '2027-03-15'])
+  })
+
+  it('steps three months and clamps the day to the month end for quarterly items', () => {
+    expect(upcomingDueDates('quarterly', '2026-11', 31)).toEqual(['2026-11-30', '2027-02-28'])
+  })
+
+  it('steps one month for monthly items', () => {
+    expect(upcomingDueDates('monthly', '2026-01', 31, 3)).toEqual(['2026-01-31', '2026-02-28', '2026-03-31'])
   })
 })

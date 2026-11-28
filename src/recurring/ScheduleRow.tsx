@@ -8,6 +8,7 @@ import { CategoryIcon } from '../components/CategoryIcon'
 import { useI18n } from '../i18n/I18nContext'
 import { formatMoney } from '../utils/money'
 import type { CardDue, ScheduleStatus } from '../utils/recurring'
+import { CycleBadge } from './CycleBadge'
 import { dueStatus, scheduleStatus } from '../utils/recurring'
 
 const TONE: Record<ScheduleStatus, { tile: string; chip: string; icon: LucideIcon }> = {
@@ -139,6 +140,7 @@ export function ScheduleItemRow({
         <>
           <CategoryIcon category={item.categoryId} className="h-6 w-6 rounded-md [&_svg]:h-3.5 [&_svg]:w-3.5" />
           <span className={cn('truncate text-sm font-semibold', status === 'paid' && 'text-muted-foreground')}>{item.name}</span>
+          <CycleBadge item={item} />
         </>
       }
       meta={

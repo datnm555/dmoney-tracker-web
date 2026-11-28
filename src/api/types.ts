@@ -378,10 +378,15 @@ export interface RecurringPaymentResponse {
   bank: string | null
   note: string | null
   isActive: boolean
-  startPeriod: string | null // YYYY-MM; hidden from earlier months' schedules
+  startPeriod: string | null // YYYY-MM; hidden from earlier months' schedules; anchors quarterly/yearly items
+  /** How often it comes due; absent from an older API = monthly. */
+  cycle?: RecurringCycle
   savingsBank: string | null // "Nơi gửi" prefilled for savings deposits
   accountId: string | null // "Trả bằng" preselected when recording; null = the form's default account
 }
+
+/** Mirrors Domain/RecurringPayments/RecurringPaymentCycles.cs. */
+export type RecurringCycle = 'monthly' | 'quarterly' | 'yearly'
 
 export interface RecurringPaymentRecordResponse {
   id: string
@@ -410,7 +415,8 @@ export interface RecurringPaymentInput {
   bank: string | null
   note: string | null
   isActive: boolean
-  startPeriod: string | null // YYYY-MM; hidden from earlier months' schedules
+  startPeriod: string | null // YYYY-MM; hidden from earlier months' schedules; anchors quarterly/yearly items
+  cycle: RecurringCycle
   savingsBank: string | null // "Nơi gửi" prefilled for savings deposits
   accountId: string | null
 }

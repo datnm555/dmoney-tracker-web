@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import type { AccountResponse, RecurringScheduleItemResponse } from '../api/types'
+import type { AccountResponse, RecurringCycle, RecurringScheduleItemResponse } from '../api/types'
 import { statementRemaining, statementSettled } from './accounts'
 
 export type ScheduleStatus = 'paid' | 'overdue' | 'dueSoon' | 'upcoming'
@@ -71,4 +71,18 @@ export function scheduleTotals(
     paid += c.amount - c.remaining
   }
   return { total, paid, remaining: total - paid }
+}
+
+const CYCLE_MONTHS: Record<RecurringCycle, number> = { monthly: 1, quarterly: 3, yearly: 12 }
+
+/**
+ * The first `count` due dates (YYYY-MM-DD) of an item from its anchor month, one cycle apart, the day
+ * clamped to each month's end (mirrors the backend's schedule rule).
+ */
+export function upcomingDueDates(cycle: RecurringCycle, startPeriod: string, dayOfMonth: number, count = 2): string[] {
+  const anchor = dayjs(`${startPeriod}-01`)
+  return Array.from({ length: count }, (_, i) => {
+    const month = anchor.add(i * CYCLE_MONTHS[cycle], 'month')
+    return month.date(Math.min(dayOfMonth, month.daysInMonth())).format('YYYY-MM-DD')
+  })
 }
