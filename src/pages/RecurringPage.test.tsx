@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -452,7 +453,79 @@ describe('RecurringPage', () => {
       startPeriod: null,
       savingsBank: null,
       accountId: null,
+      cycle: 'monthly',
     })
+  })
+
+  it('manage dialog sends a yearly cycle with the start month prefilled', async () => {
+    vi.mocked(createRecurringPayment).mockResolvedValue({ id: 'new' })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('recurring.manage'))
+    await user.click(await screen.findByText('recurring.add'))
+    await user.type(await screen.findByLabelText('recurring.name'), 'FPT Play')
+    await user.type(screen.getByLabelText('recurring.dayOfMonth'), '15')
+    await user.click(within(screen.getByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.yearly' }))
+    const thisMonth = dayjs().format('YYYY-MM')
+    expect(screen.getByLabelText('recurring.startPeriod')).toHaveValue(thisMonth)
+    // Next due: the 15th of this month if it is still ahead, otherwise the 15th next year.
+    const next = dayjs().date() <= 15 ? dayjs().date(15) : dayjs().add(1, 'year').date(15)
+    expect(screen.getByTestId('rec-next-due')).toHaveTextContent(next.format('DD/MM/YYYY'))
+    await user.click(screen.getByText('summary.submit'))
+    await waitFor(() => expect(createRecurringPayment).toHaveBeenCalled())
+    expect(vi.mocked(createRecurringPayment).mock.calls[0][0]).toMatchObject({ cycle: 'yearly', startPeriod: thisMonth })
+  })
+
+  it('manage dialog does not save a yearly item without a start month', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('recurring.manage'))
+    await user.click(await screen.findByText('recurring.add'))
+    await user.type(await screen.findByLabelText('recurring.name'), 'FPT Play')
+    await user.type(screen.getByLabelText('recurring.dayOfMonth'), '15')
+    await user.click(within(screen.getByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.yearly' }))
+    fireEvent.change(screen.getByLabelText('recurring.startPeriod'), { target: { value: '' } })
+    expect(screen.getByText('summary.submit').closest('button')).toBeDisabled()
+  })
+
+  it('manage dialog rejects a start month that is not YYYY-MM for a yearly item', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('recurring.manage'))
+    await user.click(await screen.findByText('recurring.add'))
+    await user.type(await screen.findByLabelText('recurring.name'), 'FPT Play')
+    await user.type(screen.getByLabelText('recurring.dayOfMonth'), '15')
+    await user.click(within(screen.getByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.yearly' }))
+    // Where <input type="month"> falls back to a text box, free text can reach the state.
+    fireEvent.change(screen.getByLabelText('recurring.startPeriod'), { target: { value: '3/2026' } })
+    expect(screen.queryByTestId('rec-next-due')).toBeNull()
+    expect(screen.getByText('summary.submit').closest('button')).toBeDisabled()
+  })
+
+  it('manage dialog opens an item without a cycle as monthly', async () => {
+    vi.mocked(getRecurringPayments).mockResolvedValue([item({ id: 'old', name: 'Netflix' })])
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('recurring.manage'))
+    await user.click(within(await screen.findByTestId('manage-old')).getByLabelText('recurring.edit'))
+    const monthly = within(await screen.findByLabelText('recurring.cycle')).getByRole('radio', { name: 'recurring.cycle.monthly' })
+    expect(monthly).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('badges quarterly and yearly items in the manage list and the schedule', async () => {
+    vi.mocked(getRecurringPayments).mockResolvedValue([
+      item({ id: 'yr', name: 'FPT Play', cycle: 'yearly', startPeriod: '2026-11' }),
+      item({ id: 'mo', name: 'Netflix', cycle: 'monthly' }),
+    ])
+    vi.mocked(getSchedule).mockResolvedValue([
+      { item: item({ id: 'yr', name: 'FPT Play', cycle: 'yearly', startPeriod: '2026-11' }), dueDate: '2026-11-15', record: null },
+    ])
+    const user = userEvent.setup()
+    renderPage()
+    expect(within(await screen.findByTestId('row-yr')).getByTestId('cycle-yr')).toHaveTextContent('recurring.cycle.yearly')
+    await user.click(await screen.findByText('recurring.manage'))
+    expect(within(await screen.findByTestId('manage-yr')).getByTestId('cycle-yr')).toHaveTextContent('recurring.cycle.yearly')
+    expect(within(screen.getByTestId('manage-mo')).queryByTestId('cycle-mo')).toBeNull()
   })
 
   it('hero tracker shows one block per recurring item (no card statements), coloured by status in due-date order', async () => {

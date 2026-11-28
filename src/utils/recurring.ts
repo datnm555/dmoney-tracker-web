@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import type { AccountResponse, RecurringScheduleItemResponse } from '../api/types'
+import type { AccountResponse, RecurringCycle, RecurringScheduleItemResponse } from '../api/types'
 import { statementRemaining, statementSettled } from './accounts'
 
 export type ScheduleStatus = 'paid' | 'overdue' | 'dueSoon' | 'upcoming'
@@ -71,4 +71,34 @@ export function scheduleTotals(
     paid += c.amount - c.remaining
   }
   return { total, paid, remaining: total - paid }
+}
+
+const CYCLE_MONTHS: Record<RecurringCycle, number> = { monthly: 1, quarterly: 3, yearly: 12 }
+
+/** A start month the backend accepts: YYYY-MM. */
+export const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
+
+/**
+ * The next `count` due dates (YYYY-MM-DD) of an item, one cycle apart from its anchor month, on or
+ * after `today`, each day clamped to its month's end (mirrors the backend's schedule rule). Empty
+ * when the start month is not YYYY-MM.
+ */
+export function upcomingDueDates(
+  cycle: RecurringCycle,
+  startPeriod: string,
+  dayOfMonth: number,
+  count = 2,
+  today = dayjs().format('YYYY-MM-DD'),
+): string[] {
+  if (!PERIOD_PATTERN.test(startPeriod)) return []
+  const step = CYCLE_MONTHS[cycle]
+  const anchor = dayjs(`${startPeriod}-01`)
+  const dueIn = (i: number) => {
+    const month = anchor.add(i * step, 'month')
+    return month.date(Math.min(dayOfMonth, month.daysInMonth())).format('YYYY-MM-DD')
+  }
+  // Skip whole cycles until the due date is not before today (ISO strings compare chronologically).
+  let first = Math.max(0, Math.floor(dayjs(today).startOf('month').diff(anchor, 'month') / step))
+  while (dueIn(first) < today) first++
+  return Array.from({ length: count }, (_, i) => dueIn(first + i))
 }

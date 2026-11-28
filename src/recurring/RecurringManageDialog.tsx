@@ -20,6 +20,7 @@ import type { RecurringPaymentResponse } from '../api/types'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { useI18n } from '../i18n/I18nContext'
 import { formatMoney } from '../utils/money'
+import { CycleBadge } from './CycleBadge'
 import { RecurringItemDialog } from './RecurringItemDialog'
 
 export function RecurringManageDialog({
@@ -114,6 +115,7 @@ export function RecurringManageDialog({
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <CycleBadge item={i} />
                     {!i.isActive && (
                       <span
                         data-testid={`paused-${i.id}`}
