@@ -24,7 +24,7 @@ import {
 import { getAccounts } from '../api/accountApi'
 import type { AccountResponse, MonthlySummaryResponse, TransactionResponse } from '../api/types'
 import { CategoryBar } from '../components/tremor/CategoryBar'
-import { DailySpendChart } from '../transactions/DailySpendChart'
+import { DailyFlowChart } from '../transactions/DailyFlowChart'
 import { ImportTransactionsDialog } from '../components/ImportTransactionsDialog'
 import { TransactionFilters } from '../components/TransactionFilters'
 import { TransactionFormModal } from '../components/TransactionFormModal'
@@ -221,7 +221,7 @@ export function TransactionsPage() {
                   colors={total > 0 ? ['emerald', 'rose'] : ['gray']}
                   showLabels={false}
                 />
-                <DailySpendChart items={items} from={rangeStart} to={rangeEnd} currency={currency} />
+                <DailyFlowChart items={items} from={rangeStart} to={rangeEnd} currency={currency} />
               </>
             )
           })()}

@@ -548,6 +548,8 @@ interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
   enableLegendSlider?: boolean
   tickGap?: number
   barCategoryGap?: string | number
+  /** Stacked charts only: "sign" stacks positive values above zero and negative ones below it. */
+  stackOffset?: "sign"
   xAxisLabel?: string
   yAxisLabel?: string
   layout?: "vertical" | "horizontal"
@@ -581,6 +583,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       onValueChange,
       enableLegendSlider = false,
       barCategoryGap,
+      stackOffset,
       tickGap = 5,
       xAxisLabel,
       yAxisLabel,
@@ -672,7 +675,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
               right: yAxisLabel ? 5 : undefined,
               top: 5,
             }}
-            stackOffset={type === "percent" ? "expand" : undefined}
+            stackOffset={type === "percent" ? "expand" : stackOffset}
             layout={layout}
             barCategoryGap={barCategoryGap}
           >
