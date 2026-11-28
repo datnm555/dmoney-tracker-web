@@ -76,11 +76,12 @@ beforeEach(() => {
   vi.mocked(getCategories).mockReset().mockResolvedValue([
     { id: 'food', name: 'Ăn uống', icon: '', code: 'food', kind: 'expense', excludeFromStats: false },
     { id: 'other-out', name: 'Khác', icon: '', code: 'other', kind: 'expense', excludeFromStats: false },
+    { id: 'living', name: 'Sinh hoạt', icon: '', code: 'living', kind: 'expense', excludeFromStats: false },
   ])
 })
 
 describe('SnapshotDialog balance difference', () => {
-  it('records a lower balance as "Khác" spending before the reading', async () => {
+  it('records a lower balance as "Sinh hoạt" spending before the reading', async () => {
     const { onSaved } = renderDialog(account())
     await typeBalance('80000')
     expect(await screen.findByRole('checkbox', { checked: true })).toBeInTheDocument()
@@ -91,7 +92,7 @@ describe('SnapshotDialog balance difference', () => {
       expect.objectContaining({
         debitAmount: 320_000,
         creditAmount: 0,
-        categoryId: 'other-out',
+        categoryId: 'living',
         accountId: 'momo',
         planId: 'plan-1',
         date: TODAY,
